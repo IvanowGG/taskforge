@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 
 /** Append-only migrations; the schema version lives in PRAGMA user_version. Never edit one that has shipped. */
-const MIGRATIONS: string[] = [
+export const MIGRATIONS: string[] = [
   `CREATE TABLE users (
      id INTEGER PRIMARY KEY, username TEXT NOT NULL UNIQUE COLLATE NOCASE, password_hash TEXT NOT NULL,
      is_admin INTEGER NOT NULL DEFAULT 0, settings TEXT NOT NULL DEFAULT '{}', created_at TEXT NOT NULL DEFAULT (datetime('now')));
@@ -24,6 +24,15 @@ const MIGRATIONS: string[] = [
      position REAL NOT NULL, archived INTEGER NOT NULL DEFAULT 0, version INTEGER NOT NULL DEFAULT 1,
      created_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT NOT NULL DEFAULT (datetime('now')));
    CREATE INDEX cards_board ON cards(board_id, column_id, position);`,
+  `CREATE TABLE comments (
+     id INTEGER PRIMARY KEY, card_id INTEGER NOT NULL REFERENCES cards(id) ON DELETE CASCADE,
+     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     body TEXT NOT NULL CHECK (length(body) BETWEEN 1 AND 5000), created_at TEXT NOT NULL DEFAULT (datetime('now')));
+   CREATE INDEX comments_card ON comments(card_id, id);
+   ALTER TABLE cards ADD COLUMN assignees TEXT NOT NULL DEFAULT '[]';
+   ALTER TABLE cards ADD COLUMN reminder_at TEXT;
+   ALTER TABLE cards ADD COLUMN reminded INTEGER NOT NULL DEFAULT 0;
+   CREATE INDEX cards_reminder ON cards(reminded, reminder_at);`,
 ];
 
 export function openDb(file = ':memory:'): DatabaseSync {
