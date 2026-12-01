@@ -5,9 +5,11 @@ export interface Column { id: number; board_id: number; name: string; color: str
 export interface Card {
   id: number; board_id: number; column_id: number; title: string; description: string; priority: Priority;
   due_date: string | null; labels: string[]; checklist: ChecklistItem[]; position: number; archived: boolean;
+  assignees: number[]; reminder_at: string | null; reminded: boolean;
   version: number; created_at: string; updated_at: string;
 }
 export interface User { id: number; username: string; is_admin: number }
+export interface Comment { id: number; card_id: number; user_id: number; username: string; body: string; created_at: string }
 export interface BoardDetail { board: Board; columns: Column[]; cards: Card[] }
 
 export class ApiError extends Error {
@@ -58,6 +60,11 @@ export const api = {
   /** Sends the version the user saw: a stale edit gets 412 instead of silently overwriting someone else. */
   updateCard: (c: Card, patch: Partial<Card>) => request<Card>('PATCH', `/api/cards/${c.id}`, patch, { 'If-Match': `"${c.version}"` }),
   deleteCard: (c: Card) => request<void>('DELETE', `/api/cards/${c.id}`, undefined, { 'If-Match': `"${c.version}"` }),
+  users: () => request<User[]>('GET', '/api/users'),
+  addUser: (username: string, password: string) => request<User>('POST', '/api/users', { username, password }),
+  comments: (cardId: number) => request<Comment[]>('GET', `/api/cards/${cardId}/comments`),
+  addComment: (cardId: number, body: string) => request<Comment>('POST', `/api/cards/${cardId}/comments`, { body }),
+  deleteComment: (id: number) => request<void>('DELETE', `/api/comments/${id}`),
   search: (q: string) => request<Card[]>('GET', `/api/search?q=${encodeURIComponent(q)}`),
   exportBoard: (id: number) => request<unknown>('GET', `/api/boards/${id}/export`),
   importBoard: (data: unknown) => request<Board>('POST', '/api/import', data),

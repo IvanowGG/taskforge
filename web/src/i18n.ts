@@ -14,6 +14,8 @@ const en = {
   exportBoard: 'Export board as JSON', importBoard: 'Import board from JSON', commandHint: 'Type a command or search…',
   shortcuts: 'Keyboard shortcuts', overdue: 'Overdue', today: 'Today', noCards: 'Drop cards here', live: 'Live',
   showArchived: 'Show archived', untitled: 'Untitled', deleteBoard: 'Delete board', title: 'Title', none: 'None',
+  assignees: 'Assignees', reminder: 'Reminder', comments: 'Comments', addComment: 'Write a comment…', send: 'Send',
+  members: 'Members', addMember: 'Add member', reminderFired: 'Reminder',
 };
 export type Strings = typeof en;
 
@@ -31,6 +33,8 @@ const bg: Strings = {
   exportBoard: 'Експорт на таблото (JSON)', importBoard: 'Импорт на табло (JSON)', commandHint: 'Въведете команда или търсене…',
   shortcuts: 'Клавишни комбинации', overdue: 'Просрочени', today: 'Днес', noCards: 'Пуснете карти тук', live: 'На живо',
   showArchived: 'Покажи архива', untitled: 'Без име', deleteBoard: 'Изтрий таблото', title: 'Заглавие', none: 'Няма',
+  assignees: 'Изпълнители', reminder: 'Напомняне', comments: 'Коментари', addComment: 'Напишете коментар…', send: 'Изпрати',
+  members: 'Членове', addMember: 'Добави член', reminderFired: 'Напомняне',
 };
 
 export const STRINGS: Record<Lang, Strings> = { en, bg };
