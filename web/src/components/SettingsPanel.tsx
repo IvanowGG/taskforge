@@ -1,10 +1,15 @@
 import { motion } from 'framer-motion';
 import { X, Upload, Check } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import type { User } from '../api';
+import { Avatar } from './CardModal';
 import { ACCENTS, FONTS, GRADIENTS, THEMES, type Settings, type ThemeColors } from '../settings';
 import type { Strings } from '../i18n';
 
-interface Props { settings: Settings; onChange: (patch: Partial<Settings>) => void; onClose: () => void; t: Strings }
+interface Props {
+  settings: Settings; onChange: (patch: Partial<Settings>) => void; onClose: () => void; t: Strings;
+  members?: User[]; isAdmin?: boolean; onAddMember?: (username: string, password: string) => Promise<void>;
+}
 
 function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: [T, string][]; onChange: (v: T) => void; label: string }) {
   return (
@@ -19,7 +24,10 @@ const Field = ({ label, children }: { label: string; children: ReactNode }) => (
   <div className="field"><div className="field-label">{label}</div>{children}</div>
 );
 
-export function SettingsPanel({ settings: s, onChange, onClose, t }: Props) {
+export function SettingsPanel({ settings: s, onChange, onClose, t, members = [], isAdmin = false, onAddMember }: Props) {
+  const [nu, setNu] = useState('');
+  const [np, setNp] = useState('');
+  const [memberError, setMemberError] = useState('');
   const setCustom = (patch: Partial<ThemeColors>) => onChange({ theme: 'custom', custom: { ...s.custom, ...patch } });
   const upload = (file: File | undefined) => {
     if (!file) return;
@@ -147,6 +155,26 @@ export function SettingsPanel({ settings: s, onChange, onClose, t }: Props) {
         <Field label={t.language}>
           <Segmented label={t.language} value={s.lang} onChange={(lang) => onChange({ lang })} options={[['en', 'English'], ['bg', 'Български']]} />
         </Field>
+
+        {members.length > 0 && (
+          <Field label={t.members}>
+            <ul className="members">
+              {members.map((m) => <li key={m.id}><Avatar name={m.username} size={24} /> {m.username} {m.is_admin === 1 && <span className="chip">admin</span>}</li>)}
+            </ul>
+            {isAdmin && onAddMember && (
+              <form className="member-form" onSubmit={async (e) => {
+                e.preventDefault();
+                setMemberError('');
+                try { await onAddMember(nu, np); setNu(''); setNp(''); } catch (err) { setMemberError((err as Error).message); }
+              }}>
+                <input value={nu} onChange={(e) => setNu(e.target.value)} placeholder={t.username} aria-label={t.username} autoComplete="off" />
+                <input type="password" value={np} onChange={(e) => setNp(e.target.value)} placeholder={t.password} aria-label={t.password} autoComplete="new-password" />
+                <button className="btn primary" type="submit">{t.addMember}</button>
+                {memberError && <p className="error" role="alert">{memberError}</p>}
+              </form>
+            )}
+          </Field>
+        )}
       </div>
     </motion.aside>
   );

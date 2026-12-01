@@ -307,3 +307,25 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 @media (prefers-reduced-motion: reduce) {
   .aurora span, .mesh { animation: none; }
 }
+
+/* ---------- people, comments ---------- */
+.avatars { display: inline-flex; margin-left: auto; }
+.avatars .avatar { margin-left: -6px; box-shadow: 0 0 0 2px var(--surface-2); }
+.assignee-pick { display: flex; flex-wrap: wrap; gap: 4px; }
+.assignee-pick button { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 3px; border-radius: 99px; font-size: 12.5px;
+  background: var(--surface-2); border: 1px solid var(--border); font-weight: 600; }
+.assignee-pick button.on { border-color: var(--accent); background: var(--accent-soft); }
+.comments { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 12px; }
+.comments li { display: flex; gap: 10px; align-items: flex-start; }
+.comment-body { flex: 1; min-width: 0; background: var(--surface-2); border-radius: var(--radius-sm); padding: 8px 12px; }
+.comment-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; }
+.comment-meta .icon-btn { margin-left: auto; width: 22px; height: 22px; }
+.comment-body .markdown p { margin: 0; }
+.comment-form { display: flex; gap: 8px; align-items: center; }
+.comment-form input { flex: 1; }
+.members { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.members li { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.member-form { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+.member-form .btn, .member-form .error { grid-column: 1 / -1; }
+input[type=datetime-local] { background: color-mix(in srgb, var(--surface-2) 85%, transparent); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 7px 10px; color-scheme: inherit; }

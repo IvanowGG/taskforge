@@ -4,7 +4,7 @@ import {
   Columns3, List, CalendarDays, Settings2, Search, Plus, LogOut, Command as CmdIcon, Download, Upload, Archive,
   Palette, Sparkles, Undo2, Trash2, Radio, Keyboard,
 } from 'lucide-react';
-import { api, ApiError, CLIENT_ID, setCsrf, type Board, type BoardDetail, type Card, type User } from './api';
+import { api, ApiError, CLIENT_ID, setCsrf, type User as Member, type Board, type BoardDetail, type Card, type User } from './api';
 import { applyFilters, EMPTY_FILTERS, labelColor, type Filters } from './filters';
 import { STRINGS } from './i18n';
 import { cssVariables, normalizeSettings, THEMES, type Settings } from './settings';
@@ -119,6 +119,10 @@ function Workspace({ user, settings, updateSettings, onLogout }: {
   const [showKeys, setShowKeys] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [live, setLive] = useState(false);
+  const [users, setUsers] = useState<Member[]>([]);
+  const [commentTick, setCommentTick] = useState(0);
+  const loadUsers = useCallback(() => { api.users().then(setUsers).catch(() => undefined); }, []);
+  useEffect(() => { loadUsers(); }, [loadUsers]);
   const undoStack = useRef<{ label: string; run: () => Promise<unknown> }[]>([]);
   const searchRef = useRef<HTMLInputElement>(null);
   const importRef = useRef<HTMLInputElement>(null);
@@ -147,11 +151,19 @@ function Workspace({ user, settings, updateSettings, onLogout }: {
     es.addEventListener('change', (e) => {
       const data = JSON.parse((e as MessageEvent).data) as { kind: string; boardId: number; by: string | null };
       if (data.by === CLIENT_ID) return;
+      if (data.kind === 'comment') setCommentTick((n) => n + 1);
       window.clearTimeout(timer);
       timer = window.setTimeout(() => { if (data.kind === 'board') loadBoards(); loadBoard(); }, 120);
     });
+    es.addEventListener('reminder', (e) => {
+      const r = JSON.parse((e as MessageEvent).data) as { cardId: number; boardId: number; title: string; assignees: number[] };
+      if (r.assignees.length && !r.assignees.includes(user.id)) return; // to the assignees, or everyone when unassigned
+      toast(`🔔 ${STRINGS[settings.lang].reminderFired}: ${r.title}`);
+      if ('Notification' in window && Notification.permission === 'granted') new Notification('taskforge', { body: r.title });
+      loadBoard();
+    });
     return () => { es.close(); window.clearTimeout(timer); };
-  }, [loadBoards, loadBoard]);
+  }, [loadBoards, loadBoard, toast, user.id, settings.lang]);
 
   const replaceCard = (c: Card) => setDetail((d) => (d ? { ...d, cards: d.cards.map((x) => (x.id === c.id ? c : x)) } : d));
   const current = (id: number) => detail?.cards.find((c) => c.id === id);
@@ -331,7 +343,7 @@ function Workspace({ user, settings, updateSettings, onLogout }: {
         <AnimatePresence mode="wait">
           <motion.div key={`${view}-${detail?.board.id}`} className="view" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18 }}>
             {detail && view === 'kanban' && (
-              <KanbanView columns={detail.columns} cards={visible} t={t} onOpen={(c) => setOpenCard(c.id)}
+              <KanbanView columns={detail.columns} cards={visible} t={t} users={users} onOpen={(c) => setOpenCard(c.id)}
                 onMove={(c, column_id, position) => patchCard(c, { column_id, position }, `${c.title} moved`)}
                 onAdd={createCard}
                 onAddColumn={async (name) => { await api.createColumn(detail.board.id, name, ['#8b5cf6', '#06b6d4', '#22c55e', '#f59e0b', '#ec4899'][detail.columns.length % 5]); loadBoard(); }}
@@ -349,7 +361,7 @@ function Workspace({ user, settings, updateSettings, onLogout }: {
 
       <AnimatePresence>
         {card && detail && (
-          <CardModal key={card.id} card={card} columns={detail.columns} t={t} onClose={() => setOpenCard(null)}
+          <CardModal key={card.id} card={card} columns={detail.columns} t={t} users={users} me={user} commentTick={commentTick} onClose={() => setOpenCard(null)}
             onSave={(patch) => patchCard(card, patch, patch.archived !== undefined ? `${card.title}: ${patch.archived ? t.archive : t.restore}` : undefined)}
             onDelete={async () => {
               setOpenCard(null);
@@ -362,7 +374,8 @@ function Workspace({ user, settings, updateSettings, onLogout }: {
               } catch (err) { toast((err as Error).message); loadBoard(); }
             }} />
         )}
-        {showSettings && <SettingsPanel key="settings" settings={settings} onChange={updateSettings} onClose={() => setShowSettings(false)} t={t} />}
+        {showSettings && <SettingsPanel key="settings" settings={settings} onChange={updateSettings} onClose={() => setShowSettings(false)} t={t}
+          members={users} isAdmin={user.is_admin === 1} onAddMember={async (u, p) => { await api.addUser(u, p); loadUsers(); }} />}
         {showPalette && <CommandPalette key="palette" commands={commands} onClose={() => setShowPalette(false)} placeholder={t.commandHint} />}
         {showKeys && (
           <motion.div key="keys" className="overlay" onMouseDown={() => setShowKeys(false)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
