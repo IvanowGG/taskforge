@@ -12,7 +12,8 @@ import { contrast, cssVariables, DEFAULT_SETTINGS, normalizeSettings, THEMES } f
 
 const card = (over: Partial<Card> = {}): Card => ({
   id: 1, board_id: 1, column_id: 1, title: 'Ship it', description: '', priority: 'none', due_date: null, labels: [],
-  checklist: [], position: 1000, archived: false, version: 1, created_at: '', updated_at: '', ...over,
+  checklist: [], position: 1000, archived: false, assignees: [], reminder_at: null, reminded: false,
+  version: 1, created_at: '', updated_at: '', ...over,
 });
 
 describe('settings', () => {
@@ -88,6 +89,13 @@ describe('components', () => {
     expect(screen.getByText('1/2')).toBeInTheDocument();
     expect(screen.getByText('urgent')).toBeInTheDocument();
     expect(screen.getByText('api')).toBeInTheDocument();
+  });
+
+  it('CardTile shows avatars of assigned members only', () => {
+    const users = [{ id: 1, username: 'ana', is_admin: 1 }, { id: 2, username: 'bob', is_admin: 0 }];
+    render(<CardTile card={card({ assignees: [2] })} users={users} />);
+    expect(screen.getByTitle('bob')).toBeInTheDocument();
+    expect(screen.queryByTitle('ana')).toBeNull();
   });
 
   it('Markdown renders formatting but never raw HTML', () => {

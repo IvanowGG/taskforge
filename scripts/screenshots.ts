@@ -58,6 +58,19 @@ for (const [col, title, priority, , due, labels, checklist, description] of card
   });
 }
 void columns;
+for (const name of ['maria', 'georgi']) await api('POST', '/api/users', { username: name, password: 'demo-password' });
+const users = await api('GET', '/api/users');
+const all = (await api('GET', `/api/boards/${welcome.id}`)).cards;
+const byTitle = (t: string) => all.find((c: { title: string }) => c.title === t);
+const assign: [string, string[]][] = [['Realtime sync over SSE', ['ivailo', 'georgi']], ['Design the onboarding flow', ['maria']],
+  ['Theme builder polish', ['maria', 'ivailo']], ['Fix flaky calendar test', ['georgi']], ['Command palette (Ctrl+K)', ['ivailo']]];
+for (const [title, names] of assign) {
+  await api('PATCH', `/api/cards/${byTitle(title).id}`, { assignees: users.filter((u: { username: string }) => names.includes(u.username)).map((u: { id: number }) => u.id) });
+}
+const sse = byTitle('Realtime sync over SSE');
+await api('PATCH', `/api/cards/${sse.id}`, { reminder_at: new Date(Date.now() + 86_400_000).toISOString() });
+await api('POST', `/api/cards/${sse.id}/comments`, { body: 'Reconnect works after a **server restart**, nice.' });
+await api('POST', `/api/cards/${sse.id}/comments`, { body: 'Adding the heartbeat test next.' });
 await api('POST', '/api/boards', { name: 'Personal', emoji: '🌿' });
 await api('POST', '/api/boards', { name: 'Reading list', emoji: '📚' });
 
