@@ -3,6 +3,16 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-01
+
+### Added
+- Card assignees with avatars on the board and a picker in the card detail.
+- Markdown comments on cards (authors and admins can delete them), updated live in other tabs.
+- Due reminders: a server scheduler marks each due reminder as sent in one statement and pushes it over SSE,
+  shown as a toast and, when allowed, a browser notification to the assignees.
+- Members section in the settings panel; admins can add members.
+- Database migration 2 (comments table, assignee and reminder columns), tested against a v1 database file.
+
 ## [1.0.0] - 2026-12-01
 
 ### Added
@@ -20,4 +30,5 @@ All notable changes to this project are documented here. The format follows
 - Docker image (non-root, read-only root filesystem, health check) and compose file.
 - Vitest suites for the API (including concurrency conflicts and SSE) and UI components; CI and release workflows.
 
+[1.1.0]: https://github.com/OWNER/taskforge/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/OWNER/taskforge/releases/tag/v1.0.0

@@ -29,6 +29,7 @@
 - Multiple boards, each with its own columns (add, rename, delete, colour-coded)
 - Drag and drop cards within and between columns (dnd-kit, mouse, touch and keyboard), saved with fractional positions so a move is one write
 - Cards with a **Markdown** description (GFM tables, lists, code; raw HTML is never rendered), checklists with a progress bar, labels, five priority levels and due dates
+- **Team features**: assignees (avatars on cards), Markdown **comments**, and **due reminders** pushed live to the assignees' open tabs (toast plus a browser notification when allowed); admins add members from the settings panel
 - **Kanban, list and calendar** views (calendar weeks start on Monday, overdue dates in red)
 - Search plus filters by priority, label, due window (overdue, next 7 days, none) and archive
 - Archive and restore, **undo** (Ctrl+Z or the toast button) for moves, archiving and deletes
@@ -97,10 +98,12 @@ Every `/api` route except `health`, `setup`, `auth/login` and `auth/me` needs th
 | GET | `/api/boards/:id/export` | `taskforge/v1` JSON |
 | POST | `/api/import` | create a board from an export |
 | POST | `/api/boards/:id/columns`, PATCH / DELETE `/api/columns/:id` | the last column cannot be deleted (409) |
-| POST | `/api/boards/:id/cards` | `{column_id, title, description?, priority?, due_date?, labels?, checklist?}` |
+| POST | `/api/boards/:id/cards` | `{column_id, title, description?, priority?, due_date?, labels?, checklist?}`; PATCH also takes `assignees` and `reminder_at` |
 | GET / PATCH / DELETE | `/api/cards/:id` | `ETag: "<version>"`; send `If-Match` for safe writes |
+| GET / POST | `/api/users` | list members / add a member (admin only) |
+| GET / POST | `/api/cards/:id/comments` | Markdown comments; DELETE `/api/comments/:id` by the author or an admin |
 | GET | `/api/search?q=` | across all boards, `%` and `_` are matched literally |
-| GET | `/api/events` | `text/event-stream` of `change` events |
+| GET | `/api/events` | `text/event-stream` of `change` and `reminder` events |
 
 A conflict, for real:
 
@@ -144,7 +147,7 @@ server/src/            Node 24 runs these .ts files directly (type stripping)
   db.ts                node:sqlite + append-only migrations (PRAGMA user_version)
   auth.ts              Argon2id, sessions (SHA-256 of token stored), CSRF, lockout, per-user settings
   service.ts           boards / columns / cards rules, validation, atomic versioned UPDATEs, import/export
-  events.ts            SSE hub: heartbeat, session re-check (fail closed), listener cap
+  events.ts            SSE hub (also carries due reminders from a 15 s scheduler): heartbeat, session re-check (fail closed), listener cap
   app.ts               Fastify routes, auth + CSRF hook, ETag/If-Match, security headers, SPA fallback
   main.ts              wiring, env config, graceful shutdown
 server/test/           Vitest API tests (inject + a real listening server for SSE)
@@ -162,19 +165,18 @@ Live updates carry no card data, only "what changed". The client re-reads the bo
 ## Development and tests
 
 ```bash
-npm test           # Vitest: 15 API tests + 12 UI/unit tests
+npm test           # Vitest: 22 API tests + 13 UI/unit tests
 npm run lint       # ESLint (typescript-eslint, react-hooks)
 npm run typecheck  # tsc for server and web
 npm run build      # production web build into dist/
 npm run screenshots -- http://127.0.0.1:3077   # with a fresh server running on that port
 ```
 
-The API tests cover first-run setup, CSRF, the login lockout, per-user settings, CRUD validation (impossible dates such as 2026-02-30, cross-board column moves), LIKE-wildcard escaping in search, export/import round trips, two stale writers (exactly one wins, 412 carries the current card), strong If-Match comparison, atomicity across two database connections, SSE delivery (and silence for failed writes), and streams closing when their session ends. The UI tests check that every preset theme meets WCAG AA text contrast, the settings to CSS mapping, reduced-motion precedence, filters, the calendar grid, Markdown sanitising, the command palette and the settings panel.
+The API tests cover first-run setup, CSRF, the login lockout, per-user settings, CRUD validation (impossible dates such as 2026-02-30, cross-board column moves), LIKE-wildcard escaping in search, export/import round trips, two stale writers (exactly one wins, 412 carries the current card), strong If-Match comparison, atomicity across two database connections, SSE delivery (and silence for failed writes), streams closing when their session ends, member and comment permissions, reminders firing exactly once, and upgrading a v1 database file in place. The UI tests check that every preset theme meets WCAG AA text contrast, the settings to CSS mapping, reduced-motion precedence, filters, the calendar grid, Markdown sanitising, the command palette and the settings panel.
 
 ## Roadmap
 
-- Comments, assignees and file attachments on cards
-- Due-date reminders (browser notifications via the SSE stream)
+- File attachments on cards
 - Board sharing and per-board permissions (today every member sees every board)
 - Drag to reorder columns and boards
 - "Done" columns that stop counting their cards as overdue
