@@ -1,0 +1,19 @@
+services:
+  taskforge:
+    build: .
+    image: taskforge:local
+    container_name: taskforge
+    restart: unless-stopped
+    ports:
+      - "${TASKFORGE_BIND:-127.0.0.1}:${TASKFORGE_PORT:-3000}:3000"
+    environment:
+      SECURE_COOKIES: ${SECURE_COOKIES:-0}
+      TRUST_PROXY: ${TRUST_PROXY:-0}
+    volumes:
+      - taskforge-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+
+volumes:
+  taskforge-data:
