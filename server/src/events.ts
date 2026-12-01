@@ -6,7 +6,7 @@ export function createEventHub({ heartbeatMs = 15_000, maxClients = 200 } = {}) 
   let seq = 0;
   const timer = setInterval(() => {
     for (const [res, c] of clients) {
-      let ok = false;
+      let ok: boolean;
       try { ok = c.isValid(); } catch { ok = false; } // fail closed: a session we cannot check ends its stream
       if (!ok) { clients.delete(res); res.end(); } else res.write(': ping\n\n');
     }
