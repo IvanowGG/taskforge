@@ -9,16 +9,28 @@ export interface Column { id: number; board_id: number; name: string; color: str
 export interface Card {
   id: number; board_id: number; column_id: number; title: string; description: string; priority: Priority;
   due_date: string | null; labels: string[]; checklist: ChecklistItem[]; position: number; archived: boolean;
+  assignees: number[]; reminder_at: string | null; reminded: boolean;
   version: number; created_at: string; updated_at: string;
 }
+export interface Comment { id: number; card_id: number; user_id: number; username: string; body: string; created_at: string }
 
 type Row = Record<string, unknown>;
 const toCard = (r: Row): Card => ({
   ...(r as unknown as Card),
   labels: JSON.parse(r.labels as string) as string[],
   checklist: JSON.parse(r.checklist as string) as ChecklistItem[],
+  assignees: JSON.parse((r.assignees as string) ?? '[]') as number[],
   archived: Boolean(r.archived),
+  reminded: Boolean(r.reminded),
 });
+/** Reminder time: an ISO 8601 instant, stored normalised to UTC (sortable as text). */
+const reminderAt = (v: unknown): string | null => {
+  if (v === null) return null;
+  if (typeof v !== 'string' || v.length > 40 || Number.isNaN(Date.parse(v))) {
+    throw new AppError(400, 'invalid_reminder_at', 'reminder_at: an ISO 8601 date-time or null');
+  }
+  return new Date(v).toISOString();
+};
 
 const str = (v: unknown, field: string, min: number, max: number): string => {
   if (typeof v !== 'string' || v.trim().length < min || v.trim().length > max) {
@@ -193,6 +205,16 @@ export function createService(db: DatabaseSync) {
       if (input.labels !== undefined) sets.labels = JSON.stringify(labels(input.labels));
       if (input.checklist !== undefined) sets.checklist = JSON.stringify(checklist(input.checklist));
       if (input.archived !== undefined) sets.archived = input.archived ? 1 : 0;
+      if (input.reminder_at !== undefined) { sets.reminder_at = reminderAt(input.reminder_at); sets.reminded = 0; }
+      if (input.assignees !== undefined) {
+        const ids = input.assignees;
+        if (!Array.isArray(ids) || ids.length > 20 || ids.some((i) => !Number.isInteger(i))) {
+          throw new AppError(400, 'invalid_assignees', 'assignees: up to 20 user ids');
+        }
+        const known = new Set((db.prepare('SELECT id FROM users').all() as { id: number }[]).map((u) => u.id));
+        if (ids.some((i: number) => !known.has(i))) throw new AppError(400, 'invalid_assignees', 'assignees: unknown user');
+        sets.assignees = JSON.stringify([...new Set(ids as number[])]);
+      }
       if (input.column_id !== undefined) {
         const col = getColumn(Number(input.column_id));
         if (!col || col.board_id !== card.board_id) throw new AppError(400, 'invalid_column', 'column_id must belong to the same board');
@@ -212,6 +234,31 @@ export function createService(db: DatabaseSync) {
       db.prepare('DELETE FROM cards WHERE id = ?').run(id);
       return card;
     },
+    listComments(cardId: number) {
+      must(getCard(cardId), 'card');
+      return db.prepare(`SELECT c.id, c.card_id, c.user_id, u.username, c.body, c.created_at FROM comments c
+        JOIN users u ON u.id = c.user_id WHERE c.card_id = ? ORDER BY c.id`).all(cardId) as unknown as Comment[];
+    },
+    addComment(cardId: number, userId: number, body: unknown) {
+      const card = must(getCard(cardId), 'card');
+      const text = str(body, 'body', 1, 5000);
+      const { id } = db.prepare('INSERT INTO comments (card_id, user_id, body) VALUES (?, ?, ?) RETURNING id').get(cardId, userId, text) as { id: number };
+      return { card, comment: svc.listComments(cardId).find((c) => c.id === id)! };
+    },
+    deleteComment(id: number, userId: number, isAdmin: boolean) {
+      const row = db.prepare('SELECT c.user_id, k.board_id, k.id AS card_id FROM comments c JOIN cards k ON k.id = c.card_id WHERE c.id = ?')
+        .get(id) as { user_id: number; board_id: number; card_id: number } | undefined;
+      if (!row) throw new AppError(404, 'not_found', 'comment not found');
+      if (row.user_id !== userId && !isAdmin) throw new AppError(403, 'not_author', 'Only the author or an admin can delete a comment');
+      db.prepare('DELETE FROM comments WHERE id = ?').run(id);
+      return row;
+    },
+    /** Marks every reminder that is due as sent and returns those cards (one UPDATE, so each fires once). */
+    takeDueReminders(now = new Date()) {
+      return (db.prepare(`UPDATE cards SET reminded = 1 WHERE reminded = 0 AND archived = 0 AND reminder_at IS NOT NULL
+        AND reminder_at <= ? RETURNING *`).all(now.toISOString()) as Row[]).map(toCard);
+    },
+
     search(q: string) {
       const like = `%${q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`;
       return (db.prepare(`SELECT * FROM cards WHERE archived = 0 AND (title LIKE ? ESCAPE '\\' OR description LIKE ? ESCAPE '\\')

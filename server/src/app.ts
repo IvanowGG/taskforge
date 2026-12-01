@@ -8,7 +8,9 @@ import { AppError } from './errors.ts';
 import { createEventHub } from './events.ts';
 import { createService, parseIfMatch } from './service.ts';
 
-export interface AppOptions { db: DatabaseSync; staticDir?: string; secureCookies?: boolean; trustProxy?: boolean; heartbeatMs?: number }
+export interface AppOptions {
+  db: DatabaseSync; staticDir?: string; secureCookies?: boolean; trustProxy?: boolean; heartbeatMs?: number; reminderMs?: number;
+}
 const COOKIE = 'tf_session';
 
 declare module 'fastify' {
@@ -20,7 +22,14 @@ export async function buildApp(opts: AppOptions) {
   const auth = createAuth(opts.db);
   const svc = createService(opts.db);
   const hub = createEventHub({ heartbeatMs: opts.heartbeatMs });
-  app.addHook('onClose', async () => hub.closeAll());
+  // Due reminders are pushed to every open tab over the same SSE stream.
+  const reminders = setInterval(() => {
+    for (const card of svc.takeDueReminders()) {
+      hub.publish('reminder', { cardId: card.id, boardId: card.board_id, title: card.title, assignees: card.assignees });
+    }
+  }, opts.reminderMs ?? 15_000);
+  reminders.unref();
+  app.addHook('onClose', async () => { clearInterval(reminders); hub.closeAll(); });
   await app.register(cookie);
 
   app.decorateRequest('session', null);
@@ -176,6 +185,17 @@ export async function buildApp(opts: AppOptions) {
   app.delete('/api/cards/:id', async (req, reply) => {
     const card = svc.deleteCard(id(req), ifMatch(req));
     changed(req, 'card', 'deleted', card.board_id, { id: card.id });
+    return reply.status(204).send();
+  });
+  app.get('/api/cards/:id/comments', async (req) => svc.listComments(id(req)));
+  app.post('/api/cards/:id/comments', async (req, reply) => {
+    const { card, comment } = svc.addComment(id(req), req.session!.user.id, body(req).body);
+    changed(req, 'comment', 'created', card.board_id, { cardId: card.id });
+    return reply.status(201).send(comment);
+  });
+  app.delete('/api/comments/:id', async (req, reply) => {
+    const row = svc.deleteComment(id(req), req.session!.user.id, Boolean(req.session!.user.is_admin));
+    changed(req, 'comment', 'deleted', row.board_id, { cardId: row.card_id });
     return reply.status(204).send();
   });
   app.get('/api/search', async (req) => {
