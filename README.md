@@ -6,8 +6,8 @@
 
 **A self-hosted, real-time kanban workspace you can make look exactly how you like.**
 
-[![CI](https://github.com/OWNER/taskforge/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/taskforge/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/OWNER/taskforge)](https://github.com/OWNER/taskforge/releases)
+[![CI](https://github.com/IvanowGG/taskforge/actions/workflows/ci.yml/badge.svg)](https://github.com/IvanowGG/taskforge/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/IvanowGG/taskforge)](https://github.com/IvanowGG/taskforge/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-8b5cf6.svg)](LICENSE)
 ![Node 24](https://img.shields.io/badge/node-24-339933?logo=node.js&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178c6?logo=typescript&logoColor=white)
@@ -58,7 +58,7 @@
 ## Quick start
 
 ```bash
-git clone https://github.com/OWNER/taskforge.git && cd taskforge
+git clone https://github.com/IvanowGG/taskforge.git && cd taskforge
 docker compose up -d
 # open http://127.0.0.1:3000 and create the admin account
 ```
@@ -68,7 +68,7 @@ docker compose up -d
 | Way | Commands |
 |---|---|
 | Docker Compose (recommended) | `docker compose up -d` (data in the `taskforge-data` volume) |
-| Docker image from GHCR | `docker run -d -p 127.0.0.1:3000:3000 -v taskforge-data:/data ghcr.io/OWNER/taskforge:latest` |
+| Docker image from GHCR | `docker run -d -p 127.0.0.1:3000:3000 -v taskforge-data:/data ghcr.io/ivanowgg/taskforge:latest` |
 | From source (Node 24+) | `npm ci && npm run build && npm start` |
 | Release archive | download `taskforge-vX.Y.Z.tar.gz` from Releases, then `npm ci --omit=dev && npm start` |
 

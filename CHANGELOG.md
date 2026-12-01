@@ -30,5 +30,5 @@ All notable changes to this project are documented here. The format follows
 - Docker image (non-root, read-only root filesystem, health check) and compose file.
 - Vitest suites for the API (including concurrency conflicts and SSE) and UI components; CI and release workflows.
 
-[1.1.0]: https://github.com/OWNER/taskforge/compare/v1.0.0...v1.1.0
-[1.0.0]: https://github.com/OWNER/taskforge/releases/tag/v1.0.0
+[1.1.0]: https://github.com/IvanowGG/taskforge/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/IvanowGG/taskforge/releases/tag/v1.0.0
