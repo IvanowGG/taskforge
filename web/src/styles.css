@@ -46,7 +46,8 @@ kbd { font-family: 'JetBrains Mono Variable', monospace; font-size: 11px; paddin
 .btn.ghost:hover, .btn.ghost.on { background: var(--accent-soft); color: var(--accent); }
 .btn.danger { background: color-mix(in srgb, var(--danger) 16%, transparent); color: var(--danger); }
 .btn.danger:hover { background: var(--danger); color: #fff; }
-.btn.wide { width: 100%; justify-content: flex-start; } .btn.small { padding: 3px 8px; font-size: 12px; }
+.btn.wide { width: 100%; justify-content: flex-start; } .btn.primary.wide { justify-content: center; padding: 10px; }
+.auth p.muted { margin: -6px 0 4px; } .btn.small { padding: 3px 8px; font-size: 12px; }
 .icon-btn { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: var(--radius-sm); color: var(--text);
   transition: background var(--speed); }
 .icon-btn:hover { background: var(--surface-3); }
